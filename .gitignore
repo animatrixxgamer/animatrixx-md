@@ -11,6 +11,10 @@ data/
 tmp/
 *.log
 
+# Per-user WhatsApp credentials held by the pairing bot
+sessions/
+**/sessions/
+
 # Environment
 .env
 .env.*
