@@ -1,6 +1,6 @@
 import config from '../../config.js';
 import { findCommand } from '../commands/index.js';
-import { extractText, jidToNumber, toUserJid, formatUptime } from '../lib/text.js';
+import { extractText, jidToNumber } from '../lib/text.js';
 import { isGroupJid, isDirectJid, normalizeJid } from '../lib/filters.js';
 
 /**
@@ -252,5 +252,3 @@ export function printBanner({ registered, pairingCode, isLatest, version }) {
   console.log(`  ⏱ started at ${new Date().toLocaleTimeString()}`);
   console.log(line + '\n');
 }
-
-export { formatUptime };

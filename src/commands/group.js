@@ -128,7 +128,6 @@ export default [
     groupOnly: true,
     async execute(ctx) {
       const admins = ctx.groupMeta.participants.filter((p) => p.admin);
-      const owner = admins.find((p) => p.admin === 'superadmin');
       const lines = admins.map((p, i) => {
         const role = p.admin === 'superadmin' ? '👑 creator' : '⭐ admin';
         return `*${i + 1}. *@${jidToNumber(p.id)} — ${role}`;
@@ -137,7 +136,6 @@ export default [
         text: `*╭┈───〔 STAFF 〕┈───⊷*\n${lines.join('\n')}\n*╰───────────────────⊷*`,
         mentions: admins.map((p) => p.id),
       }, { quoted: ctx.m });
-      void owner;
     },
   },
 

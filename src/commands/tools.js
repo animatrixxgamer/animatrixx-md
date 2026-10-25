@@ -1,7 +1,6 @@
 import { calc } from '../lib/calc.js';
 import { findLinks } from '../lib/filters.js';
-import { jidToNumber, titleCase } from '../lib/text.js';
-import { toUserJid } from '../lib/text.js';
+import { jidToNumber, titleCase, toUserJid } from '../lib/text.js';
 import config from '../../config.js';
 
 /**
