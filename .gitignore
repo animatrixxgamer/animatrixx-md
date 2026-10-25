@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# WhatsApp session credentials — these ARE your account. Never commit them.
+auth/
+auth*.json
+*.creds.json
+
+# Local runtime state
+data/
+tmp/
+*.log
+
+# Environment
+.env
+.env.*
+
+# Freebuff workspace marker
+.freebuff/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
