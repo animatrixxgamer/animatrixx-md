@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0b0f14" />
+<title>ANIMATRIXX-MD · Control Panel</title>
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2325d366'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- ---------------------------------------------------------------- -->
+<!-- login                                                             -->
+<!-- ---------------------------------------------------------------- -->
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="logo">⚡</div>
+    <h1>ANIMATRIXX-MD</h1>
+    <p class="muted">Control panel — sign in to continue</p>
+    <label class="field">
+      <span>Password</span>
+      <input id="password" type="password" name="password" placeholder="••••••••" autocomplete="current-password" required />
+    </label>
+    <button class="btn primary wide" type="submit">Sign in</button>
+    <p id="loginError" class="error" role="alert"></p>
+    <p class="hint">Set <code>PANEL_PASSWORD</code> in your environment, or read the generated one from the bot's console on first start.</p>
+  </form>
+</div>
+
+<!-- ---------------------------------------------------------------- -->
+<!-- app                                                               -->
+<!-- ---------------------------------------------------------------- -->
+<div id="app" class="shell hidden">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">⚡</span>
+      <span class="brand-text">
+        <strong>ANIMATRIXX</strong>
+        <small id="brandVersion">MD</small>
+      </span>
+    </div>
+
+    <nav id="nav">
+      <button class="nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" data-view="chats">
+        <svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.4 5.1 3.7 6.7L5 22l3.9-2.1c1 .3 2 .4 3.1.4 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/></svg>
+        Chats
+      </button>
+      <button class="nav-item" data-view="commands">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg>
+        Commands
+      </button>
+      <button class="nav-item" data-view="analytics">
+        <svg viewBox="0 0 24 24"><path d="M4 20h16v2H4zM6 10h3v8H6zm4.5-5h3v13h-3zM15 13h3v5h-3z"/></svg>
+        Analytics
+      </button>
+      <button class="nav-item" data-view="messages">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        Messages
+      </button>
+      <button class="nav-item" data-view="economy">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-1.2c-1.3-.2-2.3-1-2.4-2.4h1.8c.1.6.7 1 1.6 1 .8 0 1.3-.3 1.3-.9 0-.5-.4-.8-1.6-1.1-1.7-.4-2.9-.9-2.9-2.4 0-1.2.9-2 2.2-2.2V6h2v1.2c1.3.2 2.1 1 2.2 2.3h-1.8c-.1-.5-.6-.9-1.4-.9-.7 0-1.2.3-1.2.8 0 .5.5.7 1.7 1 1.8.4 2.8 1 2.8 2.5 0 1.3-.9 2.1-2.3 2.3z"/></svg>
+        Economy
+      </button>
+      <button class="nav-item" data-view="logs">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h16v2H4z"/></svg>
+        Logs
+      </button>
+      <button class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9 4a7.9 7.9 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a8 8 0 00-2-1.2L16 3H8l-.5 2.6a8 8 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7.9 7.9 0 000 2.4l-2 1.6 2 3.4 2.4-1a8 8 0 002 1.2L8 21h8l.5-2.6a8 8 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="conn">
+        <span id="dot" class="dot"></span>
+        <span id="connText">connecting…</span>
+      </div>
+      <button id="logoutBtn" class="link">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ===================== overview ===================== -->
+    <section id="view-overview" class="view active">
+      <header class="view-head">
+        <div>
+          <h2>Overview</h2>
+          <p class="muted" id="ownNumber">—</p>
+        </div>
+        <button class="btn ghost" id="refreshBtn">Refresh</button>
+      </header>
+
+      <div class="stats">
+        <div class="card stat">
+          <span class="stat-label">Connection</span>
+          <strong id="sConn">—</strong>
+          <small id="sSession">—</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Uptime</span>
+          <strong id="sUptime">—</strong>
+          <small>process</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Messages in</span>
+          <strong id="sIn">0</strong>
+          <small>today</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Messages out</span>
+          <strong id="sOut">0</strong>
+          <small>today</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Commands run</span>
+          <strong id="sCmds">0</strong>
+          <small id="sCmdTotal">—</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Memory</span>
+          <strong id="sMem">—</strong>
+          <small id="sNode">—</small>
+        </div>
+      </div>
+
+      <div class="card" id="linkCard" hidden>
+        <div class="card-head">
+          <h3>Link this bot</h3>
+          <span class="pill warn" id="linkState">waiting</span>
+        </div>
+        <div class="link-grid">
+          <div class="qr-wrap">
+            <img id="qrImg" alt="Pairing QR code" hidden />
+            <div id="qrPlaceholder" class="qr-placeholder">QR appears when the socket asks for one</div>
+          </div>
+          <div class="link-side">
+            <p class="muted">Scan the code with WhatsApp → <em>Linked devices</em>, or request a pairing code and type it on your phone.</p>
+            <form id="pairForm" class="inline">
+              <input id="pairNumber" inputmode="numeric" placeholder="2348012345678 (country code, no +)" />
+              <button class="btn primary" type="submit">Get code</button>
+            </form>
+            <div id="pairOut" class="code-out" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Activity</h3>
+          <span class="muted small">last 14 days</span>
+        </div>
+        <div id="chart" class="chart"></div>
+        <div class="legend"><span class="k in"></span> in <span class="k out"></span> out <span class="k cmd"></span> commands</div>
+      </div>
+    </section>
+
+    <!-- ===================== chats ===================== -->
+    <section id="view-chats" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Chats</h2>
+          <p class="muted">Per-group guard settings, word filters and warnings</p>
+        </div>
+        <input id="chatSearch" class="search" placeholder="Filter chats…" />
+      </header>
+
+      <div class="split">
+        <div class="card list" id="chatList">
+          <p class="muted pad">Loading…</p>
+        </div>
+
+        <div class="card detail" id="chatDetail">
+          <p class="muted pad">Pick a chat on the left.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== commands ===================== -->
+    <section id="view-commands" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Commands</h2>
+          <p class="muted"><span id="cmdCount">0</span> registered</p>
+        </div>
+        <div class="row">
+          <input id="cmdSearch" class="search" placeholder="Search name or description…" />
+          <select id="cmdCat" class="select"><option value="">All categories</option></select>
+        </div>
+      </header>
+      <div class="card table-wrap">
+        <table class="table">
+          <thead><tr><th>Command</th><th>Category</th><th>Description</th><th>Access</th></tr></thead>
+          <tbody id="cmdBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== messages ===================== -->
+    <section id="view-messages" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Messages</h2>
+          <p class="muted">Send as the bot, or broadcast to every group</p>
+        </div>
+      </header>
+
+      <div class="grid2">
+        <form class="card" id="sendForm">
+          <div class="card-head"><h3>Send one message</h3></div>
+          <label class="field"><span>To</span>
+            <input id="sendTo" placeholder="2348012345678 or 12036…@g.us" required />
+          </label>
+          <label class="field"><span>Message</span>
+            <textarea id="sendText" rows="6" placeholder="Hello 👋" required></textarea>
+          </label>
+          <button class="btn primary" type="submit">Send</button>
+        </form>
+
+        <form class="card" id="bcForm">
+          <div class="card-head"><h3>Broadcast</h3><span class="pill danger">all groups</span></div>
+          <label class="field"><span>Message</span>
+            <textarea id="bcText" rows="6" placeholder="Announcement text…" required></textarea>
+          </label>
+          <div class="row">
+            <label class="field tight"><span>Max groups</span><input id="bcLimit" type="number" value="25" min="1" max="200" /></label>
+            <label class="field tight"><span>Delay (ms)</span><input id="bcDelay" type="number" value="1500" min="600" max="10000" /></label>
+          </div>
+          <label class="check"><input id="bcConfirm" type="checkbox" required /> I know this messages every group</label>
+          <button class="btn danger" type="submit">Broadcast</button>
+          <div id="bcOut" class="muted small"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== economy ===================== -->
+    <section id="view-economy" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Economy</h2>
+          <p class="muted">Coin balances from <code>eco:*</code></p>
+        </div>
+        <button class="btn ghost" id="ecoRefresh">Refresh</button>
+      </header>
+
+      <div class="grid2">
+        <div class="card table-wrap">
+          <table class="table">
+            <thead><tr><th>#</th><th>Account</th><th class="right">Balance</th><th class="right">W / L</th></tr></thead>
+            <tbody id="ecoBody"></tbody>
+          </table>
+        </div>
+
+        <form class="card" id="ecoForm">
+          <div class="card-head"><h3>Adjust a wallet</h3></div>
+          <label class="field"><span>JID or number</span><input id="ecoJid" placeholder="2348012345678" required /></label>
+          <div class="row">
+            <label class="field tight"><span>Amount</span><input id="ecoAmount" type="number" value="100" required /></label>
+            <label class="field tight"><span>Mode</span>
+              <select id="ecoMode"><option value="add">Add</option><option value="set">Set to</option></select>
+            </label>
+          </div>
+          <button class="btn primary" type="submit">Apply</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== logs ===================== -->
+    <section id="view-logs" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Logs</h2>
+          <p class="muted">Live from the bot process</p>
+        </div>
+        <div class="row">
+          <select id="logLevel" class="select">
+            <option value="">All levels</option>
+            <option value="info">info</option>
+            <option value="warn">warn</option>
+            <option value="error">error</option>
+          </select>
+          <label class="check"><input id="logAuto" type="checkbox" checked /> Auto-scroll</label>
+          <button class="btn ghost" id="logDownload">Download</button>
+          <button class="btn ghost" id="logClear">Clear</button>
+        </div>
+      </header>
+      <pre id="logBox" class="card logbox"></pre>
+    </section>
+
+    <!-- ===================== settings ===================== -->
+    <section id="view-settings" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Settings</h2>
+          <p class="muted">Applied live and saved for the next start</p>
+        </div>
+      </header>
+
+      <div class="grid2">
+        <form class="card" id="settingsForm">
+          <div class="card-head"><h3>Behaviour</h3></div>
+
+          <label class="field"><span>Mode</span>
+            <select id="setMode">
+              <option value="public">public — anyone can use commands</option>
+              <option value="self">self — owner only</option>
+              <option value="group">group — groups only</option>
+            </select>
+          </label>
+
+          <label class="field"><span>Command prefix</span>
+            <input id="setPrefix" maxlength="3" placeholder="." />
+          </label>
+
+          <label class="check"><input id="setAutoRead" type="checkbox" /> Mark messages as read</label>
+          <label class="check"><input id="setAutoReact" type="checkbox" /> Auto-react to messages</label>
+          <label class="check"><input id="setMarkOnline" type="checkbox" /> Appear online</label>
+
+          <button class="btn primary" type="submit">Save</button>
+        </form>
+
+        <div class="card">
+          <div class="card-head"><h3>Session</h3></div>
+          <p class="muted small">Linking details are stored in <code id="sessionDir">./auth</code>. Back that folder up — it is the login.</p>
+
+          <div class="danger-zone">
+            <div>
+              <strong>Restart socket</strong>
+              <p class="muted small">Reconnects without killing the process.</p>
+            </div>
+            <button class="btn ghost" id="restartBtn">Restart</button>
+          </div>
+
+          <div class="danger-zone">
+            <div>
+              <strong class="danger-text">Unlink session</strong>
+              <p class="muted small">Deletes the credentials on disk. You will have to pair again.</p>
+            </div>
+            <button class="btn danger" id="unlinkBtn">Unlink</button>
+          </div>
+
+          <div class="danger-zone">
+            <div>
+              <strong>Export data</strong>
+              <p class="muted small">Download the whole JSON store.</p>
+            </div>
+            <button class="btn ghost" id="backupBtn">Download</button>
+          </div>
+
+          <div class="kv">
+            <span>Version</span><span id="setVersion">—</span>
+            <span>Owner</span><span id="setOwner">—</span>
+            <span>AI</span><span id="setAi">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== analytics ===================== -->
+    <section id="view-analytics" class="view">
+      <header class="view-head">
+        <div>
+          <h2>Analytics</h2>
+          <p class="muted">Last 30 days — traffic, commands and guard activity</p>
+        </div>
+        <button class="btn ghost" id="anaRefresh">Refresh</button>
+      </header>
+
+      <div class="stats">
+        <div class="card stat"><span class="stat-label">Messages in</span><strong id="aIn">0</strong><small>30 days</small></div>
+        <div class="card stat"><span class="stat-label">Messages out</span><strong id="aOut">0</strong><small>30 days</small></div>
+        <div class="card stat"><span class="stat-label">Commands</span><strong id="aCmd">0</strong><small>30 days</small></div>
+        <div class="card stat"><span class="stat-label">Guard actions</span><strong id="aGuard">0</strong><small>deletes, warns</small></div>
+        <div class="card stat"><span class="stat-label">Errors</span><strong id="aErr">0</strong><small>logged</small></div>
+        <div class="card stat"><span class="stat-label">Reminders</span><strong id="aRem">0</strong><small>queued</small></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Daily volume</h3><span class="muted small" id="aRange">—</span></div>
+        <div class="chart" id="chart"></div>
+        <div class="chart-legend"><span class="dot-legend in"></span>in<span class="dot-legend out"></span>out</div>
+      </div>
+
+      <div class="grid2">
+        <div class="card table-wrap">
+          <table class="table">
+            <thead><tr><th>Command</th><th class="right">Runs</th></tr></thead>
+            <tbody id="topCmdBody"></tbody>
+          </table>
+        </div>
+        <div class="card table-wrap">
+          <table class="table">
+            <thead><tr><th>Busiest groups (7d)</th><th class="right">Msgs</th><th class="right">People</th></tr></thead>
+            <tbody id="busyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

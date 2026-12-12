@@ -32,6 +32,10 @@ import fun from './fun.js';
 import economy from './economy.js';
 import owner from './owner.js';
 import settings from './settings.js';
+import web from './web.js';
+import remind from './remind.js';
+import responder from './responder.js';
+import activity from './activity.js';
 
 const MODULES = [
   main,
@@ -46,6 +50,10 @@ const MODULES = [
   economy,
   owner,
   settings,
+  web,
+  remind,
+  responder,
+  activity,
 ];
 
 const registry = new Map();

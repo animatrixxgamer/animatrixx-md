@@ -24,7 +24,7 @@ export default {
   bot: {
     name: 'ANIMATRIXX-MD',
     ownerName: 'Animatrixx Gamer',
-    version: '2.0.0',
+    version: '3.0.0',
     /** The character that must start a command, e.g. .ping */
     prefix: env.BOT_PREFIX || '.',
     /**
@@ -134,6 +134,17 @@ export default {
     stickerSize: 512,
     /** Seconds of a video that goes into an animated sticker. */
     stickerSeconds: 6,
+  },
+
+  /**
+   * PANEL — the browser dashboard. Set PANEL_ENABLED=0 to run the bot headless.
+   * Password comes from PANEL_PASSWORD; if unset one is generated on first run
+   * and written to data/.panel/panel.password.
+   */
+  panel: {
+    enabled: env.PANEL_ENABLED !== '0',
+    port: Number(env.PANEL_PORT || 3000),
+    host: env.PANEL_HOST || '0.0.0.0',
   },
 
   economy: {

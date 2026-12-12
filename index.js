@@ -17,7 +17,17 @@ import {
   printBanner,
 } from './src/handlers/messages.js';
 import { attachGuard } from './src/lib/guard.js';
+import { startScheduler } from './src/lib/schedule.js';
 import { loadCommands } from './src/commands/index.js';
+import {
+  runtime,
+  setSock,
+  setQr,
+  setConnected,
+  setDisconnected,
+  setPairing,
+} from './src/lib/runtime.js';
+import { startPanel } from './src/web/server.js';
 
 /**
  * `--pair 2347045257764` or `PAIR_NUMBER=2347045257764 npm start`
@@ -65,7 +75,6 @@ async function startBot() {
 
   const { state, saveCreds } = await useMultiFileAuthState(config.session.dir);
   const { version, isLatest } = await fetchLatestBaileysVersion();
-  const store = createStore(config.session.state);
   const startedAt = Date.now();
 
   const sock = makeWASocket({
@@ -82,10 +91,20 @@ async function startBot() {
 
   let pairingRequested = false;
 
+  // Everything outside this function looks the socket up on `runtime`.
+  setSock(sock);
+  runtime.restart = () => startBot();
+  runtime.logout = async () => {
+    await fs.rm(config.session.dir, { recursive: true, force: true }).catch(() => {});
+    setTimeout(() => startBot(), 600);
+  };
+
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
+
+    if (qr) setQr(qr);
 
     // --- pairing-code login -------------------------------------------
     // The `qr` event is the signal that the socket is ready to pair. In
@@ -94,6 +113,7 @@ async function startBot() {
       pairingRequested = true;
       try {
         const code = await sock.requestPairingCode(PAIR_NUMBER);
+        setPairing(code, PAIR_NUMBER);
         printBanner({ registered: false, pairingCode: code, isLatest, version });
       } catch (err) {
         console.error(`[pairing] failed: ${err.message} — falling back to QR`);
@@ -105,12 +125,14 @@ async function startBot() {
     }
 
     if (connection === 'open') {
+      setConnected(sock.user);
       printBanner({ registered: true, isLatest, version });
       console.log(`  ✅ connected as ${sock.user?.id ?? 'unknown'}\n`);
       await followChannel(sock);
     }
 
     if (connection === 'close') {
+      setDisconnected();
       // Boom wraps the WebSocket close error; the status code tells us
       // whether reconnecting would even help.
       const code = lastDisconnect?.error instanceof Boom
@@ -155,6 +177,8 @@ async function startBot() {
   // The guard listens first: it caches every message (needed for antidelete
   // and view-once capture) before the command pipeline ever runs.
   attachGuard({ sock, store });
+  // Reminders are persisted, so this just resumes the queue after a reconnect.
+  startScheduler({ sock, store });
 
   sock.ev.on('messages.upsert', createMessageHandler({ sock, store, startedAt }));
   sock.ev.on('group-participants.update', createParticipantHandler({ sock, store }));
@@ -164,7 +188,23 @@ async function startBot() {
   return sock;
 }
 
+/**
+ * One store for the whole process: the panel and the bot must see the same
+ * data, so it is created here and handed to both.
+ */
+const store = createStore(config.session.state);
+runtime.store = store;
+
 console.log('\n⚡ starting ANIMATRIXX-MD…');
+
+// The panel comes up first, so pairing can happen in a browser instead of the
+// terminal. A failure here must never stop the bot from connecting.
+if (config.panel.enabled) {
+  startPanel({ store, port: config.panel.port, host: config.panel.host }).catch((err) => {
+    console.error(`[panel] failed to start: ${err.message}`);
+  });
+}
+
 startBot().catch((err) => {
   console.error('❌ failed to start:', err);
   process.exit(1);

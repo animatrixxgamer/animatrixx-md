@@ -2,6 +2,7 @@ import config from '../../config.js';
 import { findCommand } from '../commands/index.js';
 import { extractText, jidToNumber } from '../lib/text.js';
 import { isGroupJid, isDirectJid, normalizeJid } from '../lib/filters.js';
+import { bump } from '../lib/runtime.js';
 
 /**
  * THE MESSAGE PIPELINE
@@ -145,6 +146,10 @@ export function createMessageHandler({ sock, store, startedAt }) {
           if (age > config.limits.maxAgeMinutes * 60) continue;
         }
 
+        // Live dashboard counter — counted after the age check so a restart
+        // doesn't backfill a whole day of history into today's number.
+        bump('msgsIn');
+
         // ---- 4. prefix -----------------------------------------------
         const prefix = config.bot.prefix;
         if (!body.startsWith(prefix)) continue;
@@ -194,6 +199,7 @@ export function createMessageHandler({ sock, store, startedAt }) {
         }
 
         // ---- 7. execute ----------------------------------------------
+        bump('commands', command.name);
         await command.execute(ctx);
       } catch (err) {
         console.error('[handler] error:', err?.message ?? err);

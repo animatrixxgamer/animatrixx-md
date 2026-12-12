@@ -355,6 +355,116 @@ await test('.health reports numbers', async () => {
   assert.ok(/Heap/.test(ctx.replies[0]));
 });
 
+// ---- 6. reminders ---------------------------------------------------
+console.log('\n• reminders');
+const schedule = await import('../src/lib/schedule.js');
+
+await test('duration parser understands units', () => {
+  assert.equal(schedule.parseDuration('10m'), 600_000);
+  assert.equal(schedule.parseDuration('1h30m'), 5_400_000);
+  assert.equal(schedule.parseDuration('2 days'), 172_800_000);
+  assert.equal(schedule.parseDuration('soon'), null);
+});
+
+await test('.remind queues a reminder', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, store, { args: ['10m', 'drink', 'water'], text: '10m drink water' });
+  await findCommand('remind').execute(ctx);
+  const jobs = await schedule.listJobs(store, '123@g.us');
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].text, 'drink water');
+  assert.ok(ctx.replies[0].includes('Reminder set'));
+});
+
+await test('.reminders lists pending jobs', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, store);
+  await findCommand('reminders').execute(ctx);
+  assert.ok(ctx.replies[0].includes('drink water'));
+});
+
+await test('scheduler delivers a due reminder', async () => {
+  await store.set('jobs', [
+    { id: 'due1', chat: '123@g.us', at: Date.now() - 1, text: 'stand up', by: null, createdAt: Date.now() - 1000 },
+  ]);
+  const sock = fakeSock();
+  schedule.startScheduler({ sock, store });
+  await new Promise((r) => setTimeout(r, 150));
+  schedule.stopScheduler();
+  const flat = JSON.stringify(sock.sent);
+  assert.ok(flat.includes('stand up'), 'reminder never went out');
+  assert.equal((await schedule.listJobs(store)).length, 0, 'delivered job was not removed');
+});
+
+await test('.delremind cancels by number', async () => {
+  const sock = fakeSock();
+  const add = makeCtx(sock, store, { args: ['5m', 'later'], text: '5m later' });
+  await findCommand('remind').execute(add);
+  const del = makeCtx(sock, store, { args: ['1'], text: '1' });
+  await findCommand('delremind').execute(del);
+  assert.ok(del.replies[0].includes('Cancelled'));
+});
+
+// ---- 7. auto-responder ----------------------------------------------
+console.log('\n• auto-responder');
+const responder = await import('../src/lib/responder.js');
+
+await test('.rule stores a rule', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, store, {
+    chat: '555@g.us',
+    args: ['price', '=', 'check', 'the', 'pin'],
+    text: 'price = check the pin',
+  });
+  await findCommand('rule').execute(ctx);
+  const rules = await responder.listRules(store, '555@g.us');
+  assert.equal(rules.length, 1);
+  assert.equal(rules[0].trigger, 'price');
+});
+
+await test('guard answers a matching plain message', async () => {
+  await responder.addRule(guardStore, CHAT, 'price', 'The list is pinned 📌');
+  const before = guardSock.sent.length;
+  await guardSock.emit('messages.upsert', upsert('m7', 'what is the price please'));
+  await new Promise((r) => setTimeout(r, 120));
+  const after = guardSock.sent.slice(before);
+  assert.ok(JSON.stringify(after).includes('pinned'), 'auto-reply did not fire');
+});
+
+await test('auto-reply ignores command messages', async () => {
+  const before = guardSock.sent.length;
+  await guardSock.emit('messages.upsert', upsert('m8', '.price'));
+  await new Promise((r) => setTimeout(r, 120));
+  const after = guardSock.sent.slice(before);
+  assert.equal(after.filter((s) => String(s.content?.text ?? '').includes('pinned')).length, 0);
+});
+
+await test('.delrule removes it', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, store, { chat: '555@g.us', args: ['1'], text: '1' });
+  await findCommand('delrule').execute(ctx);
+  assert.equal((await responder.listRules(store, '555@g.us')).length, 0);
+});
+
+// ---- 8. activity counters -------------------------------------------
+console.log('\n• activity');
+const activity = await import('../src/lib/activity.js');
+
+await test('guard counts group activity', async () => {
+  const stats = await activity.chatActivity(guardStore, CHAT, 7);
+  assert.ok(stats.total > 0, 'no messages counted');
+  assert.ok(stats.perSender[USER] > 0, 'sender missing from the counter');
+});
+
+await test('.top renders a ranking', async () => {
+  await activity.bumpActivity(store, CHAT, USER);
+  await activity.bumpActivity(store, CHAT, USER);
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, store, { chat: CHAT, args: [], text: '' });
+  await findCommand('top').execute(ctx);
+  assert.ok(/Top members/.test(ctx.replies[0]));
+});
+
 // --------------------------------------------------------------------
 console.log(`\n═══ ${pass} passed, ${fail} failed ═══\n`);
 await fs.rm(process.env.STATE_FILE, { force: true }).catch(() => {});

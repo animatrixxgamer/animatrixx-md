@@ -1,6 +1,9 @@
 import config from '../../config.js';
 import { extractText, jidToNumber, toUserJid } from './text.js';
 import { findLinks, isGroupJid, normalizeJid } from './filters.js';
+import { bump } from './runtime.js';
+import { bumpActivity } from './activity.js';
+import { matchRule } from './responder.js';
 
 /**
  * THE GUARD
@@ -91,6 +94,8 @@ export function attachGuard({ sock, store }) {
   const floods = new Map();
   /** Ids we already handled, so double events don't double-post. */
   const handled = new Set();
+  /** chat -> last auto-reply timestamp, so rules can't spam a room. */
+  const ruleCooldown = new Map();
 
   const MAX = config.limits.cachePerChat;
 
@@ -119,6 +124,7 @@ export function attachGuard({ sock, store }) {
   async function deleteMessage(chat, key) {
     try {
       await sock.sendMessage(chat, { delete: key });
+      bump('guardActions');
       return true;
     } catch {
       return false;
@@ -313,6 +319,12 @@ export function attachGuard({ sock, store }) {
 
         remember(chat, entry);
 
+        // ---- activity counter -----------------------------------------
+        // Cheap bookkeeping: one number per sender per day, per group.
+        if (!m.key.fromMe && isGroupJid(chat) && sender) {
+          await bumpActivity(store, chat, sender).catch(() => {});
+        }
+
         // ---- AFK -------------------------------------------------------
         if (!m.key.fromMe) {
           const afkKey = `afk:${normalizeJid(sender)}`;
@@ -352,6 +364,20 @@ export function attachGuard({ sock, store }) {
         if (config.presence.autoReact && !m.key.fromMe) {
           const emoji = config.bot.reactPool[Math.floor(Math.random() * config.bot.reactPool.length)];
           sock.sendMessage(chat, { react: { text: emoji, key: m.key } }).catch(() => {});
+        }
+
+        // ---- auto-responder -------------------------------------------
+        // Plain messages only: if someone types a command, the command
+        // pipeline owns the reply.
+        if (!m.key.fromMe && text && !text.startsWith(config.bot.prefix)) {
+          const rule = await matchRule(store, chat, text).catch(() => null);
+          if (rule) {
+            const last = ruleCooldown.get(chat) ?? 0;
+            if (Date.now() - last > 20_000) {
+              ruleCooldown.set(chat, Date.now());
+              await sock.sendMessage(chat, { text: rule.reply }).catch(() => {});
+            }
+          }
         }
 
         // ---- policing --------------------------------------------------

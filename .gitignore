@@ -18,6 +18,7 @@ sessions/
 # Environment
 .env
 .env.*
+!.env.example
 
 # Freebuff workspace marker
 .freebuff/
