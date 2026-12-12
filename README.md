@@ -9,8 +9,9 @@ things work** rather than just copy-pasting one.
 
 ## ⚠️ Read this first
 
-**What this is:** a normal bot — it receives messages, runs commands, and
-replies. Group tools, text tools, settings, a menu.
+**What this is:** a full-featured bot — 120 commands across 11 categories:
+media (stickers + downloaders), moderation (antidelete, antilink, flood
+control, warnings), AI, economy, group tools, ops and the usual settings.
 
 **What this is not:** it contains no "bug", crash, freeze, spam or
 ban-evasion features, and I won't add any. Those tools work by sending
@@ -97,11 +98,27 @@ them for you, before your `execute` ever runs.
 
 ---
 
+## Requirements
+
+| Thing | Needed for | Install |
+|---|---|---|
+| **Node 18+** | everything | already there |
+| **ffmpeg** | stickers, audio/video conversion | `pkg install ffmpeg` (Termux) · `sudo apt install ffmpeg` (Debian) |
+| **yt-dlp** | `.ytdl .yta .tiktok .ig .xdl` | `pip install -U yt-dlp` |
+
+Nothing else. No native modules, no build step — which is why this installs on
+a phone.
+
+Everything degrades gracefully: without ffmpeg the sticker commands say so,
+without yt-dlp the downloaders say so, and the other 100+ commands keep
+working. Check any time with `.tools`.
+
 ## Setup
 
 ```bash
 npm install
-npm run smoke      # 21 offline checks, no phone needed
+npm run smoke      # the original 21 offline checks
+npm test           # the full self-test: 137 checks, every command + the guard
 npm start          # shows a QR code
 ```
 
@@ -129,17 +146,79 @@ contents anywhere. Delete it to force a fresh pairing.
 
 ---
 
-## Commands (50)
+## Commands (120)
 
 | Category | Commands |
 |---|---|
 | **MAIN** | `menu` `ping` `alive` `owner` `channel` `stats` |
+| **GROUP** | `tagall` `hidetag` `kick` `add` `promote` `demote` `staff` `groupinfo` `link` `revoke` `setname` `setdesc` `welcome` `goodbye` `poll` `note` `afk` `back` `tagme` |
+| **MODERATION** | `antilink` `antidelete` `antiviewonce` `flood` `filter` `warn` `warns` `unwarn` `delete` `mute` `unmute` `kickmany` `clean` `spy` `guard` |
+| **MEDIA** | `sticker` `toimg` `tovid` `attp` `tomp3` `shrink` `mediainfo` `ytdl` `yta` `tiktok` `ig` `xdl` `vv` `tools` |
 | **TOOLS** | `echo` `math` `reverse` `upper` `lower` `title` `palindrome` `base64` `binary` `hash` `password` `count` `whois` `links` `mention` `qr` |
-| **GROUP** | `tagall` `hidetag` `kick` `add` `promote` `demote` `staff` `groupinfo` `link` `revoke` `setname` `setdesc` `antilink` `welcome` `goodbye` `antilinkcheck` |
+| **AI** | `ai` `forget` `summarize` `translate` `aistatus` `roast` `explain` |
+| **FUN** | `8ball` `coinflip` `dice` `truth` `dare` `ship` `mock` `rate` `vibe` |
+| **ECONOMY** | `balance` `daily` `give` `slots` `gamble` `rich` |
+| **OPS** | `health` `groups` `backup` `restart` `reload` `logs` `setpp` `setbotname` `broadcast` `sysinfo` `cmdcount` `where` `jid` |
 | **OWNER** | `join` `leave` `block` `unblock` `bio` `evalping` |
-| **SETTINGS** | `mode` `prefix` `autotyping` `markonline` `channelfollow` `settings` |
+| **SETTINGS** | `mode` `prefix` `autotyping` `markonline` `autoread` `autoreact` `channelfollow` `settings` |
 
-`.help <command>` explains any single one.
+`.help <command>` explains any single one. `.where <alias>` finds a command.
+
+---
+
+## The guard
+
+Half the value in this build is not commands at all — it's the watcher that
+sits on the raw event stream (`src/lib/guard.js`). It sees every message
+before the command pipeline does, which is the only way to catch things that
+never arrive as normal text:
+
+| Feature | What it does | Turn on with |
+|---|---|---|
+| **antidelete** | Reposts a message after someone deletes it, with who sent it | `.antidelete on` |
+| **antiviewonce** | Opens view-once photos straight into the chat | `.antiviewonce on` |
+| **antilink** | Deletes links, warns, or kicks (needs bot admin) | `.antilink on` |
+| **flood** | Catches spammers, warns, removes at the limit | `.flood on` |
+| **word filter** | Deletes messages containing your words | `.filter add <word>` |
+| **AFK** | Auto-answers when someone tags you | `.afk <reason>` |
+| **autoread / autoreact** | Read receipts, random emoji reactions | `.autoread on` |
+
+`.guard` shows every switch at once. Settings are per-chat and stored in
+`data/state.json`.
+
+> **Honest limit:** antidelete only works for messages that arrived *while the
+> bot was running* — WhatsApp does not hand out history, so nothing before
+> startup can be recovered.
+
+---
+
+## Media notes
+
+- `.sticker` handles images, videos and existing stickers (`.sticker` on a
+  sticker just re-cuts it), 512×512, 6s max.
+- `.tovid` converts animated stickers back to MP4. Stock ffmpeg builds can't
+  decode *animated* WebP (`image data not found`), so `src/lib/webp.js`
+  demuxes the ANMF frames in pure JS and feeds ffmpeg a PNG sequence. It works
+  on ffmpeg 5, 6 and 7 alike.
+- Downloaders run through yt-dlp, capped at 10 minutes / 64 MB, and refuse
+  anything that would be too big for WhatsApp instead of failing halfway.
+- `.vv` replays a view-once photo the guard captured.
+
+---
+
+## AI setup
+
+Any OpenAI-compatible endpoint works — no SDK, just `fetch`:
+
+```bash
+AI_API_KEY=sk-...            # required for .ai .summarize .translate .roast .explain
+AI_MODEL=gpt-4o-mini         # or llama-3.1-70b, gpt-4.1-mini, whatever you pay for
+AI_BASE_URL=https://api.openai.com/v1   # OpenRouter/Groq/local llama.cpp all work
+AI_PERSONA="You are ..."     # the bot's personality
+```
+
+Without a key, `.ai` says what is missing instead of failing. Memory is per
+chat, last 10 turns, `.forget` clears it.
 
 ---
 
@@ -195,14 +274,22 @@ src/
   handlers/messages.js      THE pipeline (7 stages) + welcome/goodbye
   commands/
     index.js                registry: loads modules, resolves name/alias
-    main.js  group.js  tools.js  owner.js  settings.js
+    main.js     group.js    groupx.js   tools.js
+    media.js    moderation.js  ops.js   ai.js
+    fun.js      economy.js  owner.js    settings.js
   lib/
+    guard.js                ★ the watcher: antidelete, view-once, antilink, flood, AFK
+    media.js                ffmpeg + yt-dlp wrappers, all buffers in / out
+    webp.js                 pure-JS animated-WebP demuxer (the .tovid fix)
+    ai.js                   OpenAI-compatible chat bridge + per-chat memory
+    economy.js              coin wallets + leaderboard
     menu.js                 builds the .menu text
     text.js                 extractText(), jid helpers, uptime
     filters.js              link detection, jid normalisation
     calc.js                 safe arithmetic (no eval!)
-    store.js                tiny JSON file store for per-group settings
+    store.js                tiny JSON file store (now with keys/entries)
 scripts/smoke.js            21 offline checks incl. the full pipeline
+scripts/selftest.js         137 checks: every command + guard behaviour
 ```
 
 ### Things worth noticing
@@ -226,6 +313,11 @@ scripts/smoke.js            21 offline checks incl. the full pipeline
 | `Admins only` | `.mode public` is fine; group commands need admin |
 | Bot replies twice | Two instances running — kill the old one |
 | Account restricted | Stop. Unofficial clients are against WhatsApp's ToS |
+| `.sticker` says ffmpeg missing | `sudo apt install ffmpeg` / `pkg install ffmpeg` |
+| `.ytdl` says yt-dlp missing | `pip install -U yt-dlp` (keep it updated — sites break it monthly) |
+| `.tovid` fails on a sticker | ffmpeg build lacks animated-WebP; the JS fallback handles it — update the repo |
+| antidelete posts nothing | It only sees messages that arrived while the bot was up |
+| `.backup` returns nothing | `zip` is missing: `apt install zip` |
 
 ## License
 

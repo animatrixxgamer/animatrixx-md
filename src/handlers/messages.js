@@ -69,7 +69,17 @@ export function createMessageHandler({ sock, store, startedAt }) {
       text: args.join(' '),
       args,
       command,
-      quoted: quotedJid ? { key: { remoteJid: chat, participant: quotedJid, fromMe: false }, message: ctxInfo.quotedMessage } : null,
+      quoted: quotedJid
+        ? {
+            key: {
+              remoteJid: chat,
+              id: ctxInfo.stanzaId,
+              participant: quotedJid,
+              fromMe: false,
+            },
+            message: ctxInfo.quotedMessage,
+          }
+        : null,
       quotedText: ctxInfo.quotedMessage ? extractText(ctxInfo.quotedMessage) : '',
       targetJid: () => resolveTargetJid(m),
 

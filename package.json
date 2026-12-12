@@ -1,12 +1,14 @@
 {
   "name": "animatrixx-md",
-  "version": "1.0.0",
-  "description": "ANIMATRIXX-MD — educational WhatsApp bot built on Baileys",
+  "version": "2.0.0",
+  "description": "ANIMATRIXX-MD \u2014 WhatsApp bot built on Baileys: media, moderation, AI, economy, ops",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "pair": "node index.js --pair",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "test": "node scripts/selftest.js",
+    "selftest": "node scripts/selftest.js"
   },
   "keywords": [],
   "author": "",

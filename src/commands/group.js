@@ -236,12 +236,17 @@ export default [
     adminOnly: true,
     async execute(ctx) {
       const arg = (ctx.args[0] || '').toLowerCase();
+      const { getGuard } = await import('../lib/guard.js');
+      const guard = getGuard();
       if (!['on', 'off', 'enable', 'disable'].includes(arg)) {
-        const current = await ctx.store.get(`antilink:${ctx.chat}`, false);
-        return ctx.reply(`Antilink is *${current ? 'ON' : 'OFF'}*.\nUsage: ${config.bot.prefix}antilink on|off`);
+        const cfg = guard ? await guard.chatConfig(ctx.chat) : { antilink: false };
+        return ctx.reply(`Antilink is *${cfg.antilink ? 'ON' : 'OFF'}*.\nUsage: ${config.bot.prefix}antilink on|off`);
       }
       const enabled = arg === 'on' || arg === 'enable';
+      // Two stores for one switch: the legacy key stays in sync so older
+      // setups keep working, and the guard key is what actually enforces it.
       await ctx.store.set(`antilink:${ctx.chat}`, enabled);
+      if (guard) await guard.setChatConfig(ctx.chat, { antilink: enabled });
       await ctx.reply(`Antilink turned *${enabled ? 'ON' : 'OFF'}* for this group.`);
     },
   },

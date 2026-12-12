@@ -16,6 +16,7 @@ import {
   createParticipantHandler,
   printBanner,
 } from './src/handlers/messages.js';
+import { attachGuard } from './src/lib/guard.js';
 import { loadCommands } from './src/commands/index.js';
 
 /**
@@ -150,6 +151,10 @@ async function startBot() {
       }), wait);
     }
   });
+
+  // The guard listens first: it caches every message (needed for antidelete
+  // and view-once capture) before the command pipeline ever runs.
+  attachGuard({ sock, store });
 
   sock.ev.on('messages.upsert', createMessageHandler({ sock, store, startedAt }));
   sock.ev.on('group-participants.update', createParticipantHandler({ sock, store }));

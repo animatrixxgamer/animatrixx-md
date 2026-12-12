@@ -5,10 +5,19 @@ import config from '../../config.js';
 const CATEGORY_TITLES = {
   main: 'MAIN',
   group: 'GROUP',
+  moderation: 'MODERATION',
+  media: 'MEDIA',
   tools: 'TOOLS',
+  ai: 'AI',
+  fun: 'FUN',
+  economy: 'ECONOMY',
+  ops: 'OPS',
   owner: 'OWNER',
   settings: 'SETTINGS',
 };
+
+/** Categories only the owner should see in `.menu`. */
+const OWNER_ONLY = new Set(['OWNER']);
 
 /**
  * Build the big `.menu` message.
@@ -53,7 +62,9 @@ export function buildMenu({ uptimeMs = 0, jid = '' } = {}) {
 
   // Owner-only sections are hidden from everyone else, same as the bots
   // your friends run.
-  const visible = isOwner ? sections : sections.filter((s) => !s.startsWith('『 OWNER 』'));
+  const visible = isOwner
+    ? sections
+    : sections.filter((s) => !s.startsWith('『 OWNER 』') && !s.startsWith('『 OPS 』'));
 
   return [header, ...visible, tail].join('\n');
 }

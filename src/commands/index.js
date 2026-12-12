@@ -22,11 +22,31 @@
 
 import main from './main.js';
 import group from './group.js';
+import groupx from './groupx.js';
 import tools from './tools.js';
+import media from './media.js';
+import moderation from './moderation.js';
+import ops from './ops.js';
+import ai from './ai.js';
+import fun from './fun.js';
+import economy from './economy.js';
 import owner from './owner.js';
 import settings from './settings.js';
 
-const MODULES = [main, group, tools, owner, settings];
+const MODULES = [
+  main,
+  group,
+  groupx,
+  tools,
+  media,
+  moderation,
+  ops,
+  ai,
+  fun,
+  economy,
+  owner,
+  settings,
+];
 
 const registry = new Map();
 const categories = new Map();
@@ -76,7 +96,7 @@ export function allCommands() {
 
 /** `{ main: [...], group: [...] }` in a stable order, for the menu. */
 export function commandsByCategory() {
-  const order = ['main', 'group', 'tools', 'owner', 'settings'];
+  const order = ['main', 'group', 'moderation', 'media', 'tools', 'ai', 'fun', 'economy', 'ops', 'owner', 'settings'];
   const out = {};
   for (const key of order) if (categories.has(key)) out[key] = categories.get(key);
   for (const [key, list] of categories) if (!(key in out)) out[key] = list;

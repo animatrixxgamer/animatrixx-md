@@ -59,5 +59,21 @@ export function createStore(file) {
       delete data[key];
       await flush();
     },
+
+    /** Every key starting with `prefix` — used for leaderboards and stats. */
+    async keys(prefix = '') {
+      await ensureLoaded();
+      return Object.keys(data).filter((k) => k.startsWith(prefix));
+    },
+
+    /** `{ key: value }` for every key starting with `prefix`. */
+    async entries(prefix = '') {
+      await ensureLoaded();
+      const out = {};
+      for (const [k, v] of Object.entries(data)) {
+        if (k.startsWith(prefix)) out[k] = v;
+      }
+      return out;
+    },
   };
 }
