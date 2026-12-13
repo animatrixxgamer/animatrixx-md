@@ -480,13 +480,16 @@ Not a fit for serverless platforms: the WebSocket has to stay open for hours.
 ## Testing
 
 ```bash
-npm test        # 160 checks — every command, guard, reminders, rules, activity
+npm test        # 168 checks — every command, guard, reminders, rules,
+                #              activity, and the web panel over real HTTP
 npm run smoke   # 21 checks — the message pipeline end to end
 ```
 
 Both are offline: fake socket, temp store, no WhatsApp, no network. They prove
-modules load, every command executes without throwing, and the guard reacts to
-the events it is supposed to.
+modules load, every command executes without throwing, the guard reacts to the
+events it is supposed to, and the panel boots, serves its assets, rejects a bad
+password, withholds data when signed out, and answers every API route when
+signed in.
 
 What they cannot prove: that WhatsApp accepts your sends. That part is yours
 to verify with a spare number.

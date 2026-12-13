@@ -465,6 +465,128 @@ await test('.top renders a ranking', async () => {
   assert.ok(/Top members/.test(ctx.replies[0]));
 });
 
+// ---- 9. web panel: real HTTP against a live server -------------------
+console.log('\n• web panel');
+const panelStore = createStore(path.join(os.tmpdir(), `amx-panel-${Date.now()}.json`));
+const { startPanel } = await import('../src/web/server.js');
+
+let panel;
+let base = '';
+try {
+  panel = await startPanel({ store: panelStore, port: 0, host: '127.0.0.1' });
+  base = `http://127.0.0.1:${panel.server.address().port}`;
+} catch (err) {
+  console.log(`  (panel did not start: ${err.message})`);
+}
+
+const jfetch = async (p, opts = {}) => {
+  const res = await fetch(base + p, opts);
+  const text = await res.text();
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = text;
+  }
+  return { status: res.status, body, text, headers: res.headers };
+};
+
+await test('panel serves /health without auth', async () => {
+  const r = await jfetch('/health');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+});
+
+await test('panel serves the dashboard shell and assets', async () => {
+  const html = await jfetch('/');
+  assert.equal(html.status, 200);
+  assert.ok(html.text.includes('<div id="app"') || html.text.includes('id="app"'), 'no app mount point');
+  const css = await jfetch('/style.css');
+  assert.equal(css.status, 200);
+  assert.ok(css.text.length > 1000);
+  const js = await jfetch('/app.js');
+  assert.equal(js.status, 200);
+  assert.ok(js.text.length > 1000);
+});
+
+await test('panel rejects a wrong password', async () => {
+  if (panel?.auth.disabled) return; // PANEL_NO_AUTH=1 in the environment
+  const r = await jfetch('/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'definitely-not-it' }),
+  });
+  assert.equal(r.status, 401);
+});
+
+await test('panel login sets a working session cookie', async () => {
+  if (panel?.auth.disabled) return;
+  const res = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: panel.auth.password }),
+  });
+  assert.equal(res.status, 200);
+  const raw = res.headers.getSetCookie?.() ?? [res.headers.get('set-cookie') ?? ''];
+  assert.ok(raw.join(';').includes('amx_panel='), 'no session cookie');
+});
+
+await test('panel API withholds data when not signed in', async () => {
+  const r = await jfetch('/api/chats');
+  if (panel?.auth.disabled) {
+    assert.equal(r.status, 200);
+    return;
+  }
+  assert.equal(r.status, 401);
+});
+
+await test('panel API returns live data when signed in', async () => {
+  const login = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: panel?.auth?.password ?? '' }),
+  });
+  const cookies = (login.headers.getSetCookie?.() ?? [login.headers.get('set-cookie') ?? '']).join('; ');
+  const cookie = cookies.split(';')[0];
+  const H = panel?.auth?.disabled ? {} : { cookie };
+
+  const status = await jfetch('/api/status', { headers: H });
+  assert.equal(status.status, 200);
+  // Signed in, the panel returns the full snapshot: connection state + counters.
+  assert.ok('connected' in status.body, 'snapshot missing connection state');
+  assert.ok('uptimeMs' in status.body, 'snapshot missing uptime');
+
+  const commands = await jfetch('/api/commands', { headers: H });
+  assert.equal(commands.status, 200);
+  assert.equal(commands.body.total, allCommands().length, 'panel command count drifted from the registry');
+
+  for (const route of ['/api/chats', '/api/logs', '/api/settings', '/api/analytics', '/api/economy']) {
+    const r = await jfetch(route, { headers: H });
+    assert.equal(r.status, 200, `${route} returned ${r.status}`);
+  }
+});
+
+await test('panel blocks state-changing calls without the CSRF header', async () => {
+  const login = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: panel?.auth?.password ?? '' }),
+  });
+  const cookies = (login.headers.getSetCookie?.() ?? [login.headers.get('set-cookie') ?? '']).join('; ');
+  const cookie = cookies.split(';')[0];
+  const r = await jfetch('/api/settings', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(panel?.auth?.disabled ? {} : { cookie }) },
+    body: JSON.stringify({ prefix: '!' }),
+  });
+  if (panel?.auth?.disabled) return;
+  assert.equal(r.status, 403);
+});
+
+await test('panel shutdown is clean', async () => {
+  await new Promise((resolve) => panel.server.close(resolve));
+});
+
 // --------------------------------------------------------------------
 console.log(`\n═══ ${pass} passed, ${fail} failed ═══\n`);
 await fs.rm(process.env.STATE_FILE, { force: true }).catch(() => {});

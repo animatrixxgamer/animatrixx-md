@@ -127,7 +127,8 @@ export async function startPanel({ store, port, host } = {}) {
     ),
   };
 
-  const auth = createAuth({ dataDir: path.join(path.dirname(config.session.state), '.panel') });
+  const panelDir = path.join(path.dirname(config.session.state), '.panel');
+  const auth = createAuth({ dataDir: panelDir });
   const routes = buildApi({ auth }).map((r) => ({ ...r, ...compile(r.path) }));
 
   const trustProxy = process.env.PANEL_TRUST_PROXY === '1';
@@ -242,11 +243,14 @@ export async function startPanel({ store, port, host } = {}) {
   });
 
   const shown = listenHost === '0.0.0.0' ? 'localhost' : listenHost;
-  console.log(`\n  🌐 panel   http://${shown}:${listenPort}`);
+  const boundPort = server.address()?.port ?? listenPort;
+  console.log(`\n  🌐 panel   http://${shown}:${boundPort}`);
   if (auth.disabled) {
     console.log('  🔓 auth    DISABLED (PANEL_NO_AUTH=1) — do not expose this to the internet');
   } else if (auth.generated) {
-    console.log(`  🔑 password ${auth.password}   (saved to data/.panel/panel.password)`);
+    console.log(
+      `  🔑 password ${auth.password}   (saved to ${path.join(panelDir, 'panel.password')})`
+    );
   } else {
     console.log('  🔑 auth    using PANEL_PASSWORD');
   }
