@@ -509,6 +509,29 @@ await test('panel serves the dashboard shell and assets', async () => {
   assert.ok(js.text.length > 1000);
 });
 
+await test('panel ships an installable PWA (manifest, worker, icons)', async () => {
+  const manifest = await jfetch('/manifest.webmanifest');
+  assert.equal(manifest.status, 200);
+  assert.ok(
+    /manifest\+json/.test(manifest.headers.get('content-type') ?? ''),
+    'manifest served with the wrong content type'
+  );
+  const parsed = JSON.parse(manifest.text);
+  assert.ok(parsed.start_url && parsed.name, 'manifest is missing name/start_url');
+  assert.ok(parsed.icons?.length >= 2, 'manifest needs at least two icons');
+
+  const worker = await jfetch('/sw.js');
+  assert.equal(worker.status, 200);
+  assert.equal(worker.headers.get('service-worker-allowed'), '/');
+  assert.ok(worker.text.includes('addEventListener'), 'sw.js is not a service worker');
+
+  for (const icon of ['/icon-192.png', '/icon-512.png']) {
+    const res = await jfetch(icon);
+    assert.equal(res.status, 200, `${icon} is missing`);
+    assert.ok((res.headers.get('content-type') ?? '').includes('image/png'), `${icon} wrong type`);
+  }
+});
+
 await test('panel rejects a wrong password', async () => {
   if (panel?.auth.disabled) return; // PANEL_NO_AUTH=1 in the environment
   const r = await jfetch('/api/login', {

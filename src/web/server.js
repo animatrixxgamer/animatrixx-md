@@ -33,6 +33,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -216,10 +217,12 @@ export async function startPanel({ store, port, host } = {}) {
 
     try {
       const data = await fs.readFile(file);
+      const noCache = rel === 'index.html' || rel === 'sw.js';
       res.writeHead(200, {
         'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
         'Content-Length': data.length,
-        'Cache-Control': rel === 'index.html' ? 'no-cache' : 'public, max-age=300',
+        'Cache-Control': noCache ? 'no-cache' : 'public, max-age=300',
+        ...(rel === 'sw.js' ? { 'Service-Worker-Allowed': '/' } : {}),
       });
       return res.end(req.method === 'HEAD' ? undefined : data);
     } catch {

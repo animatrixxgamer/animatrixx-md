@@ -1,20 +1,70 @@
+<div align="center">
+
 # ⚡ ANIMATRIXX-MD
 
-A WhatsApp bot you can actually **read**, with a proper web control panel —
-built so you understand every moving part instead of copy-pasting someone's
-obfuscated bundle.
+**A WhatsApp bot you can actually read — with a control panel that feels like a real product.**
 
-> Owner: **Animatrixx Gamer** (`+234 704 525 7764`) · Channel: [AnimX Tech](https://whatsapp.com/channel/0029Vb8QtkWJpe8nFpUPIk2q)
->
-> **130+ commands · 13 categories · live web dashboard · zero build step**
+<br />
+
+![version](https://img.shields.io/badge/version-3.1.0-25D366?style=flat-square)
+![commands](https://img.shields.io/badge/commands-132-8B6CFF?style=flat-square)
+![tests](https://img.shields.io/badge/tests-190%20passing-25D366?style=flat-square)
+![panel](https://img.shields.io/badge/panel-installable%20PWA-22D3EE?style=flat-square)
+![node](https://img.shields.io/badge/node-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
+![license](https://img.shields.io/badge/license-MIT-8B9BB0?style=flat-square)
+
+Built so you understand every moving part instead of copy-pasting someone else's<br />
+obfuscated bundle. No build step, no framework, no minified blob.
+
+<br />
+
+**Owner** Animatrixx Gamer &nbsp;·&nbsp; **Channel** [AnimX Tech](https://whatsapp.com/channel/0029Vb8QtkWJpe8nFpUPIk2q)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/panel-desktop.png" alt="ANIMATRIXX-MD control panel — overview" width="880" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/panel-mobile.png" alt="Control panel on a phone" width="240" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/panel-palette.png" alt="Command palette" width="480" />
+</p>
 
 ---
 
-## What's new in 3.0
+## 📚 Contents
 
-The 2.x line was a command bot you had to drive from WhatsApp. 3.0 adds the
-part that was missing: **a dashboard**, and the background systems that make a
-bot feel alive.
+| | | |
+|---|---|---|
+| [⚡ Quick start](#-quick-start) | [🖥 Control panel](#-the-web-control-panel) | [🧾 Commands](#command-reference) |
+| [🛡 The guard](#the-guard) | [📁 Project layout](#project-layout) | [⚙️ Configuration](#configuration) |
+| [☁️ Deployment](#deployment) | [🧪 Testing](#testing) | [🩺 Troubleshooting](#troubleshooting) |
+| [⏰ Reminders](#reminders) | [🤖 Auto-responder](#auto-responder) | [🏆 Activity](#activity) |
+
+---
+
+## ✨ What's new in 3.1
+
+3.0 gave the bot a dashboard. **3.1 makes that dashboard feel like an app you
+would actually install on your phone.**
+
+| Area | What landed |
+|---|---|
+| 📱 **Installable PWA** | `manifest.webmanifest` + a hand-written service worker. Add it to your home screen and it opens full-screen, no browser chrome. Cached shell means it still opens on a bad connection. |
+| 🎨 **Five accent themes** | Green, violet, cyan, rose, amber — one click, saved per device (`localStorage`). The bot's config is never touched. |
+| ✨ **Liquid glass mode** | Frosted-glass cards with real backdrop blur. Off by default (it costs GPU), one toggle to turn on. |
+| ⌘ **Command palette** | `Ctrl/⌘ + K` (or `/`) from anywhere: jump between views, search all 132 commands by name or description. Arrow keys + Enter. |
+| 🧭 **Mobile bottom nav** | Under 760px the sidebar becomes an app-style bottom bar with safe-area padding — no hamburger, no horizontal scrolling page. |
+| 🚀 **Overview hero** | Live connection pill, uptime, registered command count and one-tap shortcuts (broadcast, logs, search) instead of a bare title. |
+| 🌗 **Density toggle** | Compact mode tightens padding and table rows for small screens or long group lists. |
+| 🧪 **New tests** | Manifest content-type, worker scope header, icon bytes, plus the theme/palette wiring checked in a real browser. |
+
+<details>
+<summary><b>Everything from 3.0 (click to expand)</b></summary>
+
+<br />
 
 | Area | What landed |
 |---|---|
@@ -24,13 +74,8 @@ bot feel alive.
 | 🤖 **Auto-responder** | `.rule price = check the pinned message` — per-chat keyword replies |
 | 🏆 **Activity tracking** | `.top` / `.activity` — who actually talks in a group |
 | 🩺 **Runtime layer** | One shared state object both the bot and the panel read from; metrics survive restarts |
-| 🧪 **Tests** | 160 self-checks + 21 pipeline checks, all offline |
 
-Everything from 2.x is still here: stickers and downloaders, antidelete,
-antiview-once, antilink, flood control, warnings, AI commands, economy,
-group tooling, ops commands.
-
----
+</details>
 
 ## ⚠️ Read this first
 
@@ -144,6 +189,10 @@ number*. `./auth/` then holds the session; back it up, and never commit it.
 
 ## 🖥 The web control panel
 
+<p align="center">
+  <img src="docs/screenshots/panel-settings.png" alt="Settings and appearance" width="880" />
+</p>
+
 ```
 http://localhost:3000
 ```
@@ -172,7 +221,43 @@ are HMAC-signed cookies valid for 7 days; the signing secret lives in
 | **Messages** | Send as the bot to any JID, or broadcast to every group (with a confirmation checkbox, capped group count and a delay between sends) |
 | **Economy** | Leaderboard; add to or set any wallet |
 | **Logs** | Live tail over server-sent events, plus level filtering |
-| **Settings** | Mode (public/self), prefix, presence toggles, JSON backup download, restart socket, unlink session |
+| **Settings** | Mode (public/self), prefix, presence toggles, JSON backup download, restart socket, unlink session, **appearance (accent, glass, density)** |
+
+### Install it as an app
+
+The dashboard ships a manifest and a service worker, so it installs like a
+native app — same panel, no browser bar, own icon on your home screen.
+
+| Platform | How |
+|---|---|
+| **Android / Chrome** | Open the panel → menu → *Add to Home screen* (or press the **Install app** button in the sidebar) |
+| **iOS / Safari** | Share → *Add to Home Screen* |
+| **Desktop Chrome / Edge** | Install icon in the address bar |
+
+What the service worker does — and deliberately does not do:
+
+- ✅ Caches the **shell** (HTML, CSS, JS, icons) so the panel still opens on a
+  flaky connection.
+- ❌ Never caches `/api/*`. A dashboard showing yesterday's numbers is worse
+  than a dashboard showing a spinner.
+- ♻️ Navigations go network-first, so a new deploy is picked up immediately.
+
+The worker only registers over `http://localhost` or HTTPS — browsers refuse it
+on a plain-HTTP public IP. That is a browser rule, not a bot rule: put the panel
+behind TLS and it installs fine.
+
+### Themes & shortcuts
+
+- **Accent** — five presets in *Settings → Appearance*. Stored in
+  `localStorage`, so it is per-device and survives restarts. It never writes to
+  the bot's config.
+- **Liquid glass** — frosted blur on cards and the sidebar. Off by default
+  because backdrop filters are expensive on older phones.
+- **Density** — compact mode for long tables and small screens.
+- **Command palette** — `Ctrl` / `⌘` + `K`, or just `/`, from any tab. Type to
+  filter views and all 132 commands; `↑ ↓` to move, `↵` to open, `esc` out.
+- **Deep links** — `/?view=logs`, `/?view=chats`, … The manifest shortcuts use
+  these.
 
 ### Security notes — read these
 
@@ -370,9 +455,13 @@ src/
     api.js                  every /api route (JSON)
     auth.js                 password + HMAC cookie + per-IP lockout
     ui/                     index.html, app.js, style.css — no build step
+    ui/manifest.webmanifest PWA manifest (installable panel)
+    ui/sw.js                service worker: shell cache only, never /api
+    ui/icon-192.png         home-screen icons
+    ui/icon-512.png
 scripts/
   smoke.js                  21 checks: the pipeline end to end
-  selftest.js               160 checks: every command + guard + new systems
+  selftest.js               169 checks: every command + guard + panel
 Dockerfile
 docker-compose.yml
 ```
@@ -480,8 +569,9 @@ Not a fit for serverless platforms: the WebSocket has to stay open for hours.
 ## Testing
 
 ```bash
-npm test        # 168 checks — every command, guard, reminders, rules,
-                #              activity, and the web panel over real HTTP
+npm test        # 169 checks — every command, guard, reminders, rules,
+                #              activity, PWA assets, and the web panel over
+                #              real HTTP on a real socket
 npm run smoke   # 21 checks — the message pipeline end to end
 ```
 
@@ -511,6 +601,9 @@ to verify with a spare number.
 | `.tovid` fails on a sticker | Stock ffmpeg can't decode animated WebP; the JS fallback handles it |
 | antidelete posts nothing | It only sees messages that arrived while the bot was running |
 | Reminder never fired | Check `.reminders` — the chat must still exist |
+| "Install app" button missing | Needs HTTPS or `localhost`; the browser hides the prompt otherwise |
+| Theme resets on a new device | Expected — appearance is per-device `localStorage`, not bot config |
+| Panel opens but every card is empty | Signed out or cookie blocked; check the connection pill bottom-left |
 | Auto-reply loops | Rules never fire on commands, but two rules can chain: keep triggers distinct |
 | Account restricted | Stop. Unofficial clients violate WhatsApp's ToS |
 

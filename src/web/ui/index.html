@@ -4,7 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0f14" />
+<meta name="description" content="ANIMATRIXX-MD control panel — pairing, guard settings, commands, analytics and live logs." />
 <title>ANIMATRIXX-MD · Control Panel</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ANIMATRIXX" />
 <link rel="stylesheet" href="style.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2325d366'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
 </head>
@@ -82,6 +88,7 @@
         <span id="dot" class="dot"></span>
         <span id="connText">connecting…</span>
       </div>
+      <button id="installBtn" class="btn ghost tiny" hidden>Install app</button>
       <button id="logoutBtn" class="link">Sign out</button>
     </div>
   </aside>
@@ -90,13 +97,30 @@
 
     <!-- ===================== overview ===================== -->
     <section id="view-overview" class="view active">
-      <header class="view-head">
-        <div>
-          <h2>Overview</h2>
-          <p class="muted" id="ownNumber">—</p>
+
+      <div class="hero">
+        <div class="hero-mark">⚡</div>
+        <div class="hero-body">
+          <div class="hero-top">
+            <div>
+              <h2 id="heroName">ANIMATRIXX-MD</h2>
+              <p class="muted" id="ownNumber">—</p>
+            </div>
+            <div class="hero-pills">
+              <span class="pill" id="heroConn">connecting</span>
+              <span class="pill" id="heroUptime">—</span>
+              <span class="pill" id="heroComm">— commands</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn primary" id="refreshBtn">Refresh</button>
+            <button class="btn ghost" data-jump="messages">Broadcast</button>
+            <button class="btn ghost" data-jump="logs">Logs</button>
+            <button class="btn ghost" id="paletteBtn"><kbd>⌘K</kbd> Search</button>
+          </div>
         </div>
-        <button class="btn ghost" id="refreshBtn">Refresh</button>
-      </header>
+        <div class="hero-orb" aria-hidden="true"></div>
+      </div>
 
       <div class="stats">
         <div class="card stat">
@@ -360,6 +384,30 @@
             <span>AI</span><span id="setAi">—</span>
           </div>
         </div>
+
+        <div class="card" id="appearanceCard">
+          <div class="card-head"><h3>Appearance</h3></div>
+          <p class="muted small">Saved on this device only — the bot's config is untouched.</p>
+
+          <div class="field">
+            <span>Accent</span>
+            <div class="swatches" id="swatches">
+              <button class="swatch" data-accent="green"  style="--sw:#25d366" title="WhatsApp green"></button>
+              <button class="swatch" data-accent="violet" style="--sw:#8b6cff" title="Violet"></button>
+              <button class="swatch" data-accent="cyan"   style="--sw:#22d3ee" title="Cyan"></button>
+              <button class="swatch" data-accent="rose"   style="--sw:#ff4d8d" title="Rose"></button>
+              <button class="swatch" data-accent="amber"  style="--sw:#ffb020" title="Amber"></button>
+            </div>
+          </div>
+
+          <label class="check"><input id="optGlass" type="checkbox" /> Liquid glass (blur + glow)</label>
+          <label class="check"><input id="optCompact" type="checkbox" /> Compact density</label>
+
+          <div class="row">
+            <button class="btn ghost" id="installBtn2" hidden>Install as app</button>
+            <button class="btn ghost" id="themeReset">Reset</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -405,6 +453,18 @@
     </section>
 
   </main>
+</div>
+
+<div id="palette" class="palette hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-icon">⌘</span>
+      <input id="paletteInput" placeholder="Jump to a view or search commands…" autocomplete="off" spellcheck="false" />
+      <kbd>esc</kbd>
+    </div>
+    <div id="paletteList" class="palette-list"></div>
+    <div class="palette-foot"><span>↑ ↓ move</span><span>⏎ open</span><span>esc close</span></div>
+  </div>
 </div>
 
 <div id="toast" class="toast" hidden></div>

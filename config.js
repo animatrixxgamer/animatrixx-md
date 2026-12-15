@@ -24,7 +24,7 @@ export default {
   bot: {
     name: 'ANIMATRIXX-MD',
     ownerName: 'Animatrixx Gamer',
-    version: '3.0.0',
+    version: '3.1.0',
     /** The character that must start a command, e.g. .ping */
     prefix: env.BOT_PREFIX || '.',
     /**

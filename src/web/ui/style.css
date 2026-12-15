@@ -495,3 +495,275 @@ input::placeholder, textarea::placeholder { color: #5b6b80; }
 
 .dot-legend.in { background: var(--accent); }
 .dot-legend.out { background: var(--accent-2); }
+
+/* ==================================================================
+   v3.1 — themes, hero, command palette, app shell polish
+   Everything below is additive: the panel works with none of it.
+   ================================================================== */
+
+/* ---------------------------- accents ----------------------------- */
+body[data-accent="violet"] { --accent: #8b6cff; --accent-2: #22d3ee; }
+body[data-accent="cyan"]   { --accent: #22d3ee; --accent-2: #8b6cff; }
+body[data-accent="rose"]   { --accent: #ff4d8d; --accent-2: #8b6cff; }
+body[data-accent="amber"]  { --accent: #ffb020; --accent-2: #ff6b3d; }
+
+body[data-accent] .logo,
+body[data-accent] .brand-mark,
+body[data-accent] .hero-mark {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #000));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+body[data-accent] .btn.primary {
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: #04140a;
+}
+
+body[data-accent] .nav-item.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+body[data-accent] .dot.on { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+body[data-accent] .chart-pair .bar.in { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 22%, transparent)); }
+
+/* -------------------------- liquid glass --------------------------- */
+body[data-glass="1"] .card,
+body[data-glass="1"] .sidebar,
+body[data-glass="1"] .login-card,
+body[data-glass="1"] .hero {
+  background: color-mix(in srgb, var(--card) 62%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .045);
+}
+
+body[data-glass="1"] {
+  background:
+    radial-gradient(900px 520px at 85% -12%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 60%),
+    radial-gradient(800px 480px at 5% 105%, color-mix(in srgb, var(--accent-2) 14%, transparent) 0%, transparent 62%),
+    var(--bg) fixed;
+}
+
+/* ---------------------------- compact ------------------------------ */
+body[data-compact="1"] .card { padding: 14px; }
+body[data-compact="1"] .stat strong { font-size: 20px; }
+body[data-compact="1"] .view { gap: 14px; }
+body[data-compact="1"] .table td,
+body[data-compact="1"] .table th { padding: 7px 10px; }
+
+/* ------------------------------ hero ------------------------------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 13%, var(--card)) 0%, var(--card) 55%),
+    var(--card);
+  box-shadow: var(--shadow);
+}
+
+.hero-mark {
+  flex: 0 0 auto;
+  width: 58px; height: 58px;
+  display: grid; place-items: center;
+  font-size: 26px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--accent), #12a34f);
+  box-shadow: 0 10px 28px rgba(37, 211, 102, .28);
+}
+
+.hero-body { flex: 1 1 auto; min-width: 0; }
+
+.hero-top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.hero h2 { margin: 0 0 2px; font-size: 22px; letter-spacing: -.02em; }
+.hero p { margin: 0; font-size: 13px; }
+
+.hero-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+.hero-orb {
+  position: absolute;
+  right: -70px; top: -90px;
+  width: 260px; height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent) 0%, transparent 68%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* ----------------------------- palette ----------------------------- */
+.palette {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: start center;
+  padding: 12vh 16px 16px;
+  background: rgba(4, 7, 10, .62);
+  backdrop-filter: blur(6px);
+}
+
+.palette-box {
+  width: min(620px, 100%);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  overflow: hidden;
+  animation: palette-in .14s ease-out;
+}
+
+@keyframes palette-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.palette-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-icon { color: var(--accent); font-size: 15px; }
+
+.palette-head input {
+  flex: 1 1 auto;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font-size: 15.5px;
+  font-family: inherit;
+}
+
+.palette-list { max-height: 46vh; overflow: auto; padding: 6px; }
+
+.palette-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.palette-item .pkind {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.palette-item .pdesc { margin-left: auto; color: var(--muted); font-size: 12px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-item.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.palette-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 13px; }
+
+.palette-foot {
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--muted);
+  background: #0c1219;
+}
+
+/* ---------------------------- swatches ----------------------------- */
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.swatch {
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background: var(--sw);
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sw) 34%, transparent);
+  transition: transform .12s ease;
+}
+
+.swatch:hover { transform: translateY(-2px); }
+.swatch.on { border-color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sw) 40%, transparent); }
+
+.btn.tiny { padding: 5px 9px; font-size: 11.5px; }
+
+/* --------------------------- mobile nav ---------------------------- */
+@media (max-width: 760px) {
+  .shell { display: block; }
+
+  .sidebar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    top: auto;
+    height: auto;
+    flex-direction: column;
+    gap: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
+    backdrop-filter: blur(16px);
+    z-index: 90;
+  }
+
+  .brand, .sidebar-foot { display: none; }
+
+  nav {
+    flex-direction: row;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+  }
+
+  nav::-webkit-scrollbar { display: none; }
+
+  .nav-item {
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 10px;
+    font-size: 10.5px;
+    min-width: 62px;
+    border-radius: 10px;
+  }
+
+  .main { padding: 16px 14px calc(84px + env(safe-area-inset-bottom)); }
+
+  .hero { flex-direction: column; align-items: flex-start; padding: 18px; }
+  .hero-mark { width: 46px; height: 46px; font-size: 22px; border-radius: 14px; }
+  .hero h2 { font-size: 19px; }
+  .hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .palette { padding-top: 8vh; }
+}

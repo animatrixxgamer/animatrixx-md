@@ -1,6 +1,6 @@
 {
   "name": "animatrixx-md",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "ANIMATRIXX-MD \u2014 WhatsApp bot built on Baileys with a web control panel: media, moderation, AI, economy, ops",
   "main": "index.js",
   "scripts": {

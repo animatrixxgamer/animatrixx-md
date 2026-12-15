@@ -72,6 +72,118 @@
 
   const nf = new Intl.NumberFormat();
 
+  /* ---------------------------------------------------------------- */
+  /* appearance — accent, glass, density (device-local only)           */
+  /* ---------------------------------------------------------------- */
+
+  const THEME_KEY = 'amx:theme';
+  const ACCENTS = ['green', 'violet', 'cyan', 'rose', 'amber'];
+
+  const theme = (() => {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(THEME_KEY) || '{}');
+    } catch {
+      saved = {};
+    }
+    return {
+      accent: ACCENTS.includes(saved.accent) ? saved.accent : 'green',
+      glass: saved.glass === true,
+      compact: saved.compact === true,
+    };
+  })();
+
+  function applyTheme() {
+    const body = document.body;
+    body.dataset.accent = theme.accent;
+    body.dataset.glass = theme.glass ? '1' : '0';
+    body.dataset.compact = theme.compact ? '1' : '0';
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme.glass ? '#0b0f14' : '#0b0f14');
+
+    $$('#swatches .swatch').forEach((b) => b.classList.toggle('on', b.dataset.accent === theme.accent));
+    const glass = $('#optGlass');
+    const compact = $('#optCompact');
+    if (glass) glass.checked = theme.glass;
+    if (compact) compact.checked = theme.compact;
+
+    try {
+      localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+    } catch {
+      /* private mode — fine, it just won't persist */
+    }
+  }
+
+  function initAppearance() {
+    applyTheme();
+
+    $('#swatches')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.swatch');
+      if (!btn) return;
+      theme.accent = btn.dataset.accent;
+      applyTheme();
+      toast(`${btn.dataset.accent} accent`, 'ok');
+    });
+
+    $('#optGlass')?.addEventListener('change', (e) => {
+      theme.glass = e.target.checked;
+      applyTheme();
+    });
+
+    $('#optCompact')?.addEventListener('change', (e) => {
+      theme.compact = e.target.checked;
+      applyTheme();
+    });
+
+    $('#themeReset')?.addEventListener('click', () => {
+      theme.accent = 'green';
+      theme.glass = false;
+      theme.compact = false;
+      applyTheme();
+      toast('Appearance reset', 'ok');
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* install prompt (PWA)                                              */
+  /* ---------------------------------------------------------------- */
+
+  let installEvent = null;
+
+  function wireInstall() {
+    const buttons = [$('#installBtn'), $('#installBtn2')].filter(Boolean);
+    const show = (on) => buttons.forEach((b) => { b.hidden = !on; });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      installEvent = e;
+      show(true);
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installEvent = null;
+      show(false);
+      toast('Installed — open it from your home screen', 'ok');
+    });
+
+    buttons.forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (!installEvent) {
+          toast('Use your browser menu → “Add to home screen”');
+          return;
+        }
+        installEvent.prompt();
+        const { outcome } = await installEvent.userChoice;
+        if (outcome === 'accepted') toast('Installing…', 'ok');
+        installEvent = null;
+        show(false);
+      })
+    );
+
+    if (window.matchMedia('(display-mode: standalone)').matches) show(false);
+  }
+
   function fmtUptime(ms) {
     if (!ms || ms < 0) return '—';
     const s = Math.floor(ms / 1000);
@@ -187,6 +299,16 @@
     $('#sCmdTotal').textContent = `${s.commands?.total ?? 0} registered`;
     $('#sMem').textContent = `${s.memory?.heapUsedMb ?? '—'} MB`;
     $('#sNode').textContent = s.node ?? '';
+
+    // Hero (overview)
+    const heroConn = $('#heroConn');
+    if (heroConn) {
+      const label = s.connected ? 'live' : s.registered ? 'reconnecting' : 'not linked';
+      heroConn.textContent = label;
+      heroConn.className = `pill ${s.connected ? 'ok' : s.registered ? 'warn' : ''}`;
+      $('#heroUptime').textContent = `${fmtUptime(s.uptimeMs)} uptime`;
+      $('#heroComm').textContent = `${nf.format(s.commands?.total ?? 0)} commands`;
+    }
 
     if (s.me?.id) {
       $('#ownNumber').textContent = `${prettyJid(s.me.id)}${s.me.name ? ` · ${s.me.name}` : ''}`;
@@ -846,10 +968,189 @@
   });
 
   /* ---------------------------------------------------------------- */
+  /* command palette                                                   */
+  /* ---------------------------------------------------------------- */
+
+  const VIEW_META = [
+    ['overview', 'Overview', 'connection, link, activity'],
+    ['chats', 'Chats', 'guard settings per group'],
+    ['commands', 'Commands', 'registry and search'],
+    ['analytics', 'Analytics', '30-day traffic'],
+    ['messages', 'Messages', 'send and broadcast'],
+    ['economy', 'Economy', 'balances and transfers'],
+    ['logs', 'Logs', 'live tail'],
+    ['settings', 'Settings', 'behaviour, session, appearance'],
+  ];
+
+  const palette = {
+    open: false,
+    index: 0,
+    items: [],
+    commands: null,
+  };
+
+  async function paletteCommands() {
+    if (palette.commands) return palette.commands;
+    try {
+      const out = await api('/api/commands');
+      palette.commands = out.commands ?? [];
+    } catch {
+      palette.commands = [];
+    }
+    return palette.commands;
+  }
+
+  function paletteRender() {
+    const q = $('#paletteInput').value.trim().toLowerCase();
+    const host = $('#paletteList');
+
+    const views = VIEW_META.filter(([id, label]) =>
+      !q || label.toLowerCase().includes(q) || id.includes(q)
+    ).map(([id, label, desc]) => ({
+      kind: 'view',
+      label,
+      desc,
+      run: () => loadView(id),
+    }));
+
+    const cmds = (palette.commands ?? [])
+      .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.description ?? '').toLowerCase().includes(q))
+      .slice(0, 40)
+      .map((c) => ({
+        kind: 'cmd',
+        label: `${c.usage ?? c.name}`,
+        desc: c.description || c.category,
+        run: () => {
+          loadView('commands');
+          const search = $('#cmdSearch');
+          if (search) {
+            search.value = c.name;
+            renderCommands();
+            search.focus();
+          }
+        },
+      }));
+
+    palette.items = [...views, ...cmds].slice(0, 60);
+    if (palette.index >= palette.items.length) palette.index = 0;
+
+    host.replaceChildren();
+    if (!palette.items.length) {
+      host.append(el('div', 'palette-empty', 'Nothing matches that.'));
+      return;
+    }
+
+    palette.items.forEach((item, i) => {
+      const row = el('div', `palette-item${i === palette.index ? ' sel' : ''}`);
+      row.append(el('span', 'pkind', item.kind === 'view' ? 'view' : 'cmd'));
+      row.append(el('span', '', item.label));
+      if (item.desc) row.append(el('span', 'pdesc', item.desc));
+      row.addEventListener('mouseenter', () => {
+        palette.index = i;
+        $$('#paletteList .palette-item').forEach((n, j) => n.classList.toggle('sel', j === i));
+      });
+      row.addEventListener('click', () => paletteRun(i));
+      host.append(row);
+    });
+  }
+
+  function paletteRun(i) {
+    const item = palette.items[i];
+    if (!item) return;
+    paletteClose();
+    item.run();
+  }
+
+  async function paletteOpen() {
+    palette.open = true;
+    palette.index = 0;
+    $('#palette').classList.remove('hidden');
+    $('#paletteInput').value = '';
+    paletteRender();
+    $('#paletteInput').focus();
+    await paletteCommands();
+    if (palette.open) paletteRender();
+  }
+
+  function paletteClose() {
+    palette.open = false;
+    $('#palette').classList.add('hidden');
+  }
+
+  function wirePalette() {
+    $('#paletteBtn')?.addEventListener('click', paletteOpen);
+
+    $('#paletteInput')?.addEventListener('input', () => {
+      palette.index = 0;
+      paletteRender();
+    });
+
+    $('#palette')?.addEventListener('click', (e) => {
+      if (e.target.id === 'palette') paletteClose();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+      const combo = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+
+      if (combo) {
+        e.preventDefault();
+        palette.open ? paletteClose() : paletteOpen();
+        return;
+      }
+
+      if (!palette.open) {
+        if (e.key === '/' && !typing) {
+          e.preventDefault();
+          paletteOpen();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        paletteClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        palette.index = Math.min(palette.index + 1, palette.items.length - 1);
+        paletteRender();
+        $$('#paletteList .palette-item')[palette.index]?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        palette.index = Math.max(palette.index - 1, 0);
+        paletteRender();
+        $$('#paletteList .palette-item')[palette.index]?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        paletteRun(palette.index);
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
   /* boot                                                              */
   /* ---------------------------------------------------------------- */
 
   async function boot() {
+    initAppearance();
+    wirePalette();
+    wireInstall();
+
+    // Quick-action chips inside the hero.
+    $$('[data-jump]').forEach((btn) =>
+      btn.addEventListener('click', () => loadView(btn.dataset.jump))
+    );
+
+    // ?view=logs deep links (also used by the manifest shortcuts)
+    const wanted = new URLSearchParams(location.search).get('view');
+    if (wanted && VIEW_META.some(([id]) => id === wanted)) state.view = wanted;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        /* private mode or no HTTPS — the panel works fine without it */
+      });
+    }
+
     try {
       const me = await api('/api/me');
       state.me = me;
