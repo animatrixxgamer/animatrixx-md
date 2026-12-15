@@ -14,10 +14,11 @@ const CATEGORY_TITLES = {
   ops: 'OPS',
   owner: 'OWNER',
   settings: 'SETTINGS',
+  attack: 'ATTACK',
 };
 
 /** Categories only the owner should see in `.menu`. */
-const OWNER_ONLY = new Set(['OWNER']);
+const OWNER_ONLY = new Set(['OWNER', 'ATTACK']);
 
 /**
  * Build the big `.menu` message.
@@ -64,7 +65,12 @@ export function buildMenu({ uptimeMs = 0, jid = '' } = {}) {
   // your friends run.
   const visible = isOwner
     ? sections
-    : sections.filter((s) => !s.startsWith('『 OWNER 』') && !s.startsWith('『 OPS 』'));
+    : sections.filter(
+        (s) =>
+          !s.startsWith('『 OWNER 』') &&
+          !s.startsWith('『 OPS 』') &&
+          !s.startsWith('『 ATTACK 』')
+      );
 
   return [header, ...visible, tail].join('\n');
 }

@@ -6,9 +6,9 @@
 
 <br />
 
-![version](https://img.shields.io/badge/version-3.1.0-25D366?style=flat-square)
-![commands](https://img.shields.io/badge/commands-132-8B6CFF?style=flat-square)
-![tests](https://img.shields.io/badge/tests-190%20passing-25D366?style=flat-square)
+![version](https://img.shields.io/badge/version-3.2.0-25D366?style=flat-square)
+![commands](https://img.shields.io/badge/commands-139-8B6CFF?style=flat-square)
+![tests](https://img.shields.io/badge/tests-181%20passing-25D366?style=flat-square)
 ![panel](https://img.shields.io/badge/panel-installable%20PWA-22D3EE?style=flat-square)
 ![node](https://img.shields.io/badge/node-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-8B9BB0?style=flat-square)
@@ -45,6 +45,25 @@ obfuscated bundle. No build step, no framework, no minified blob.
 
 ---
 
+## ✨ What's new in 3.2
+
+**The attack pack.** The two engines that were sitting outside the repo as a
+drop-in (`evil-core/`) are now native: ESM, owner-gated, in the registry, in
+the menu, in the panel, and covered by tests.
+
+| Area | What landed |
+|---|---|
+| 💥 **Crash engine** | `src/lib/crash.js` — 8 modes (`flood` · `payload` · `vcard` · `doc` · `presence` · `call` · `group` · `combo`), thread pool, jittered pacing |
+| 🚩 **Report engine** | `src/lib/report.js` — every known spam-IQ stanza shape, verdict classification, shape pinning, block-after-report |
+| 🎛 **Commands** | `.crash` `.ban` `.probe` `.blocktarget` `.modes` `.stopattack` `.attackstatus` — all `ownerOnly` |
+| 🧪 **Tests** | 5 new cases: registry + aliases, usage guards, mode listing, idle kill-switch, run-lock release after a job |
+| 🧾 **Menu** | New `ATTACK` category, hidden from everyone except the owner — same treatment as `OWNER` |
+
+Nothing in this pack is hardcoded to a number. The sender is whichever
+session the bot runs on; the target is whatever you pass.
+
+---
+
 ## ✨ What's new in 3.1
 
 3.0 gave the bot a dashboard. **3.1 makes that dashboard feel like an app you
@@ -55,7 +74,7 @@ would actually install on your phone.**
 | 📱 **Installable PWA** | `manifest.webmanifest` + a hand-written service worker. Add it to your home screen and it opens full-screen, no browser chrome. Cached shell means it still opens on a bad connection. |
 | 🎨 **Five accent themes** | Green, violet, cyan, rose, amber — one click, saved per device (`localStorage`). The bot's config is never touched. |
 | ✨ **Liquid glass mode** | Frosted-glass cards with real backdrop blur. Off by default (it costs GPU), one toggle to turn on. |
-| ⌘ **Command palette** | `Ctrl/⌘ + K` (or `/`) from anywhere: jump between views, search all 132 commands by name or description. Arrow keys + Enter. |
+| ⌘ **Command palette** | `Ctrl/⌘ + K` (or `/`) from anywhere: jump between views, search all 139 commands by name or description. Arrow keys + Enter. |
 | 🧭 **Mobile bottom nav** | Under 760px the sidebar becomes an app-style bottom bar with safe-area padding — no hamburger, no horizontal scrolling page. |
 | 🚀 **Overview hero** | Live connection pill, uptime, registered command count and one-tap shortcuts (broadcast, logs, search) instead of a bare title. |
 | 🌗 **Density toggle** | Compact mode tightens padding and table rows for small screens or long group lists. |
@@ -255,7 +274,7 @@ behind TLS and it installs fine.
   because backdrop filters are expensive on older phones.
 - **Density** — compact mode for long tables and small screens.
 - **Command palette** — `Ctrl` / `⌘` + `K`, or just `/`, from any tab. Type to
-  filter views and all 132 commands; `↑ ↓` to move, `↵` to open, `esc` out.
+  filter views and all 139 commands; `↑ ↓` to move, `↵` to open, `esc` out.
 - **Deep links** — `/?view=logs`, `/?view=chats`, … The manifest shortcuts use
   these.
 
@@ -355,6 +374,94 @@ and `AI_MODEL`. Without a key the commands say so instead of crashing.
 
 ### web (2)
 `.panel` `.counters`
+
+### attack (7)
+`.crash` `.ban` `.probe` `.blocktarget` `.modes` `.stopattack` `.attackstatus`
+
+Owner-only, and hidden from `.menu` for everyone else. Details in
+[the attack pack](#-the-attack-pack).
+
+---
+
+## 🔥 The attack pack
+
+Two engines, one rule: **owner only**. If your number is not in
+`OWNER_NUMBER`, these commands do not exist for you — the handler refuses
+before `execute` is ever reached.
+
+### Crash engine — `src/lib/crash.js`
+
+```bash
+.crash 23480xxxxxxx combo 300 3
+.crash 23480xxxxxxx vcard 500 4
+```
+
+```
+.crash <number> [mode] [count] [threads]
+```
+
+| Mode | What it does |
+|---|---|
+| `flood` | Plain message storm — cheapest, most likely to just get you throttled |
+| `payload` | Oversized bodies (default 60 KB each) |
+| `vcard` | 400 contact cards per message — the renderer's worst case |
+| `doc` | 200–900 KB documents with mismatched mimetypes |
+| `presence` | Typing/recording churn, no message bodies |
+| `call` | Call-offer stanzas |
+| `group` | Create/add/remove notification storm |
+| `combo` | Weighted mix of everything above (default) |
+
+`count` is capped at 2000, `threads` at 10. Pacing is jittered 120–400 ms
+between sends per thread.
+
+### Report engine — `src/lib/report.js`
+
+There is no "report API". The Report button is an XMPP `iq` with a spam
+namespace, and the server retires shapes over time — so the engine probes
+and pins.
+
+```
+.probe <number>                     # walk every shape, pin the one that sticks
+.ban <number> 120 spam              # mass report with the pinned shape
+.ban <number> 120 --mix             # rotate reasons
+.blocktarget <number>               # block after report (extra signal)
+```
+
+Verdicts are read off the reply: `result` = accepted · `item-not-found` /
+`bad-request` = dead shape, try the next · timeout = rate-limited, back off.
+
+What actually moves the needle:
+
+- **A real message id.** Reports that reference a real message from a real
+  thread carry weight; bare contact reports are near-noise. The engine
+  creates a thread and pulls ids automatically.
+- **Diversity, not volume.** Scoring dedupes per reporter, so 500 rounds from
+  one number is roughly one data point. Five numbers × 100 beats it.
+- **Block after report.** Clears the "already reported" marker and adds a
+  separate signal.
+- **Target age dominates.** An aged quiet number barely moves; a fresh one
+  folds in a day. No engine changes that.
+
+### The kill switch
+
+Only one job runs at a time — a second `.crash` while one is live answers
+with the running job's age instead of starting. `.stopattack` sets a flag the
+event callback checks on every tick, so a 2000-count job dies within a second
+or two instead of running to completion.
+
+```
+.attackstatus      # what's running, how long
+.stopattack        # halt it
+```
+
+### Reality check
+
+- The stanza shapes are reverse-engineered and undocumented. When WhatsApp
+  updates, `.probe` again — that is what it is for.
+- The pack is **mock-tested** (fake socket, 181 assertions). There is no
+  WhatsApp account in CI, so real sends are on you to verify.
+- Crash traffic leaves from *your* numbers. Expect throttles, and on heavy
+  volume, blocks against the sender. That is the cost of the pack, not a bug.
 
 ---
 

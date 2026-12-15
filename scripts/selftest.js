@@ -610,6 +610,64 @@ await test('panel shutdown is clean', async () => {
   await new Promise((resolve) => panel.server.close(resolve));
 });
 
+
+// --------------------------------------------------------------------
+// attack pack (owner-only crash / report engines)
+// --------------------------------------------------------------------
+await test('attack pack registers owner-only commands', async () => {
+  const names = ['crash', 'ban', 'probe', 'blocktarget', 'modes', 'stopattack', 'attackstatus'];
+  for (const n of names) {
+    const cmd = findCommand(n);
+    assert.ok(cmd, `${n} is not in the registry`);
+    assert.equal(cmd.ownerOnly, true, `${n} must be owner-only`);
+    assert.equal(cmd.category, 'attack', `${n} must sit in the attack category`);
+  }
+  // aliases have to resolve to the same object, otherwise the menu doubles up
+  assert.equal(findCommand('bug'), findCommand('crash'));
+  assert.equal(findCommand('report'), findCommand('ban'));
+});
+
+await test('attack commands refuse to run without a target', async () => {
+  const sock = fakeSock();
+  const store = createStore();
+  for (const name of ['crash', 'ban', 'probe']) {
+    const ctx = makeCtx(sock, store, { args: [] });
+    await findCommand(name).execute(ctx);
+    assert.ok(ctx.replies.length > 0, `${name} replied nothing`);
+    assert.match(ctx.replies[0], /Usage/i, `${name} should print usage`);
+  }
+});
+
+await test('.modes lists every crash mode and report shape', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, createStore(), {});
+  await findCommand('modes').execute(ctx);
+  const out = ctx.replies[0] ?? '';
+  for (const mode of ['flood', 'payload', 'vcard', 'doc', 'presence', 'call', 'group', 'combo']) {
+    assert.ok(out.includes(mode), `.modes is missing the ${mode} mode`);
+  }
+  assert.match(out, /REPORT SHAPES/);
+});
+
+await test('.stopattack is honest when nothing is running', async () => {
+  const ctx = makeCtx(fakeSock(), createStore(), {});
+  await findCommand('stopattack').execute(ctx);
+  assert.match(ctx.replies[0] ?? '', /Nothing is running/i);
+});
+
+await test('a crash job runs and releases the run lock', async () => {
+  const sock = fakeSock();
+  const ctx = makeCtx(sock, createStore(), { args: ['2348000000009', 'flood', '2', '1'] });
+  await findCommand('crash').execute(ctx);
+  const out = ctx.replies.join('\n');
+  assert.match(out, /Crash job started/i, 'job never announced itself');
+  // whatever the fake socket does with the payloads, the state machine must
+  // be free again afterwards or every later job would be blocked
+  const after = makeCtx(sock, createStore(), {});
+  await findCommand('stopattack').execute(after);
+  assert.match(after.replies[0] ?? '', /Nothing is running/i, 'run lock was never released');
+});
+
 // --------------------------------------------------------------------
 console.log(`\n═══ ${pass} passed, ${fail} failed ═══\n`);
 await fs.rm(process.env.STATE_FILE, { force: true }).catch(() => {});

@@ -36,6 +36,7 @@ import web from './web.js';
 import remind from './remind.js';
 import responder from './responder.js';
 import activity from './activity.js';
+import attack from './attack.js';
 
 const MODULES = [
   main,
@@ -54,6 +55,7 @@ const MODULES = [
   remind,
   responder,
   activity,
+  attack,
 ];
 
 const registry = new Map();
